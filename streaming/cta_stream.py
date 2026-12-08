@@ -1,5 +1,7 @@
+import happybase
+
 from pyspark.sql import SparkSession
-from pyspark.sql.functions import col, from_json
+from pyspark.sql.functions import col, count, from_json, max, sum, when
 from pyspark.sql.types import (
     BooleanType,
     DoubleType,
@@ -17,6 +19,13 @@ BROKERS = (
 )
 
 TOPIC = "lzhang16_cta_trains"
+
+HDFS_BASE = (
+    "hdfs://ip-172-31-28-224.us-east-2.compute.internal:8020"
+    "/user/hadoop/lzhang16_cta"
+)
+
+LIVE_TABLE = "lzhang16_cta_live_routes"
 
 
 # schema matching the normalized JSON via cta_producer.py
@@ -38,6 +47,48 @@ TRAIN_SCHEMA = StructType([
 ])
 
 
+def write_live_routes(batch_df, batch_id):
+    """write live route stats to HBase"""
+
+    # skip empty batch
+    if batch_df.isEmpty():
+        return
+
+    # calculate live stats for ea route
+    route_stats = (
+        batch_df.groupBy("route")
+        .agg(
+            count("*").alias("trains"),
+            sum(
+                when(col("is_delayed"), 1).otherwise(0)
+            ).alias("delayed"),
+            sum(
+                when(col("is_approaching"), 1).otherwise(0)
+            ).alias("approaching"),
+            max("observed_at").alias("updated_at"),
+        )
+    )
+
+    connection = happybase.Connection("localhost")
+    connection.open()
+
+    table = connection.table(LIVE_TABLE)
+
+    # write ea route as one HBase row
+    for row in route_stats.collect():
+        table.put(
+            row.route,
+            {
+                "stats:trains": str(row.trains),
+                "stats:delayed": str(row.delayed),
+                "stats:approaching": str(row.approaching),
+                "stats:updated_at": str(row.updated_at),
+            },
+        )
+
+    connection.close()
+
+
 def main():
     """read live CTA train data from kafka via spark"""
     spark = (
@@ -55,7 +106,7 @@ def main():
         .option("kafka.bootstrap.servers", BROKERS)
         .option("subscribe", TOPIC)
 
-        # AWS MSK 
+        # AWS MSK
         .option("kafka.security.protocol", "SASL_SSL")
         .option("kafka.sasl.mechanism", "AWS_MSK_IAM")
         .option(
@@ -72,7 +123,7 @@ def main():
         .load()
     )
 
-    # kafka's val col w JSON as binary 
+    # kafka's val col w JSON as binary
     json_stream = kafka_stream.select(
         col("value").cast("string").alias("json")
     )
@@ -86,12 +137,8 @@ def main():
         .select("train.*")
     )
 
-    HDFS_BASE = (
-        "hdfs://ip-172-31-28-224.us-east-2.compute.internal:8020"
-        "/user/hadoop/lzhang16_cta"
-    )
-
-    query = (
+    # master data -> HDFS
+    raw_query = (
         parsed_stream.writeStream
         .format("parquet")
         .outputMode("append")
@@ -106,7 +153,18 @@ def main():
         .start()
     )
 
-    query.awaitTermination()
+    # speed layer -> HBase
+    live_query = (
+        parsed_stream.writeStream
+        .foreachBatch(write_live_routes)
+        .option(
+            "checkpointLocation",
+            f"{HDFS_BASE}/checkpoints/live"
+        )
+        .start()
+    )
+
+    spark.streams.awaitAnyTermination()
 
 
 if __name__ == "__main__":

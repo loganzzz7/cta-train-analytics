@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CTA Train Analytics</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}"
+    >
+</head>
+
+<body>
+
+<header class="header">
+    <div class="header-content">
+        <div>
+            <h1>CTA Train Analytics</h1>
+            <p>Real-time network monitoring and historical delay analysis</p>
+        </div>
+
+        <div class="live-indicator">
+            <span class="live-dot"></span>
+            LIVE
+        </div>
+    </div>
+</header>
+
+<main class="container">
+
+    <!-- live -->
+    <section class="dashboard-section">
+
+        <div class="section-header">
+            <div>
+                <h2>Live Network Status</h2>
+                <p>Current CTA train activity from the speed layer</p>
+            </div>
+
+            <p id="updated" class="updated">
+                Waiting for live data...
+            </p>
+        </div>
+
+        <div class="cards">
+
+            <div class="card">
+                <p class="card-label">Active Trains</p>
+                <h3 id="live-trains">-</h3>
+            </div>
+
+            <div class="card">
+                <p class="card-label">Delayed Now</p>
+                <h3 id="live-delayed">-</h3>
+            </div>
+
+            <div class="card">
+                <p class="card-label">Approaching Stations</p>
+                <h3 id="approaching">-</h3>
+            </div>
+
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Route</th>
+                        <th>Active Trains</th>
+                        <th>Delayed</th>
+                        <th>Approaching</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="live-table"></tbody>
+            </table>
+        </div>
+
+    </section>
+
+
+    <!-- historical -->
+    <section class="dashboard-section">
+
+        <div class="section-header">
+            <div>
+                <h2>Historical Analytics</h2>
+                <p>Batch analytics computed from observations stored in HDFS</p>
+            </div>
+
+            <span class="batch-badge">BATCH LAYER</span>
+        </div>
+
+        <div class="cards">
+
+            <div class="card">
+                <p class="card-label">Historical Observations</p>
+                <h3 id="historical-observations">-</h3>
+            </div>
+
+            <div class="card">
+                <p class="card-label">Delayed Observations</p>
+                <h3 id="historical-delayed">-</h3>
+            </div>
+
+            <div class="card">
+                <p class="card-label">Overall Delay Rate</p>
+                <h3 id="historical-delay-rate">-</h3>
+            </div>
+
+        </div>
+
+        <h3 class="subheading">Delay Rate by Route</h3>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Route</th>
+                        <th>Observations</th>
+                        <th>Delayed</th>
+                        <th>Delay Rate</th>
+                        <th>Distribution</th>
+                    </tr>
+                </thead>
+
+                <tbody id="historical-table"></tbody>
+            </table>
+        </div>
+
+    </section>
+
+
+    <!-- stations -->
+    <section class="dashboard-section">
+
+        <div class="section-header">
+            <div>
+                <h2>Station Delay Analysis</h2>
+                <p>Stations with the highest observed delay rates</p>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Station</th>
+                        <th>Observations</th>
+                        <th>Delayed</th>
+                        <th>Delay Rate</th>
+                    </tr>
+                </thead>
+
+                <tbody id="station-table"></tbody>
+            </table>
+        </div>
+
+    </section>
+
+
+    <!-- activity -->
+    <section class="dashboard-section">
+
+        <div class="section-header">
+            <div>
+                <h2>Route Activity</h2>
+                <p>Historical observations and unique train runs by route</p>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Route</th>
+                        <th>Observations</th>
+                        <th>Unique Trains</th>
+                    </tr>
+                </thead>
+
+                <tbody id="activity-table"></tbody>
+            </table>
+        </div>
+
+    </section>
+
+</main>
+
+<footer>
+    CTA Train Analytics · Big Data Applications
+</footer>
+
+<script
+    src="{{ url_for('static', filename='js/dashboard.js') }}"
+></script>
+
+</body>
+</html>
