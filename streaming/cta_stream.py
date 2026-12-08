@@ -86,12 +86,23 @@ def main():
         .select("train.*")
     )
 
-    # print parsed records testing kafka -> spark
+    HDFS_BASE = (
+        "hdfs://ip-172-31-28-224.us-east-2.compute.internal:8020"
+        "/user/hadoop/lzhang16_cta"
+    )
+
     query = (
         parsed_stream.writeStream
-        .format("console")
+        .format("parquet")
         .outputMode("append")
-        .option("truncate", False)
+        .option(
+            "path",
+            f"{HDFS_BASE}/raw"
+        )
+        .option(
+            "checkpointLocation",
+            f"{HDFS_BASE}/checkpoints/raw"
+        )
         .start()
     )
 
